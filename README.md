@@ -1,5 +1,7 @@
 # CheerLights Terminal
 
+![A string of lights in the eleven CheerLights colors, twinkling, drawn in CheerLights Pixel](lights.gif)
+
 A terminal app for [CheerLights](https://cheerlights.com), the global network of synchronized IoT lights. Connects to the CheerLights MQTT broker and ThingSpeak feed to show the current global color, recent history, and color stats.
 
 ![CheerLights Terminal](screenshot.png)
