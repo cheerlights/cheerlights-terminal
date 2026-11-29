@@ -141,7 +141,11 @@ wheels = [
 [[package]]
 name = "cheerlights-pixel-font"
 version = "1.0.0"
-source = { git = "https://github.com/cheerlights/cheerlights-pixel-font?rev=v1.0.0#a704cac710caa23ddb06d223c3af31a4b89ffe2f" }
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/90/8c/056e72e5e7f2f551a6a249ffd60539dc4c802100afe4d9ecdf09ab8e4e2f/cheerlights_pixel_font-1.0.0.tar.gz", hash = "sha256:496c9623bb9765f088613f358bd129e9710dab852fa03ddd571c6728c8678127", size = 12410, upload-time = "2026-11-29T13:42:50.201Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b7/38/4f6305ce856352dc24b9171bb4342b8bf0845fcd2a9e09bd4b77e0271376/cheerlights_pixel_font-1.0.0-py3-none-any.whl", hash = "sha256:baebe372a7a6ebfaf188a8c0ea71b3d4e4253d25def62cabaad16b0c5eed5dc7", size = 13277, upload-time = "2026-11-29T13:42:49.142Z" },
+]
 
 [[package]]
 name = "cheerlights-terminal"
@@ -166,7 +170,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "cheerlights-api", specifier = ">=0.2.0" },
-    { name = "cheerlights-pixel-font", git = "https://github.com/cheerlights/cheerlights-pixel-font?rev=v1.0.0" },
+    { name = "cheerlights-pixel-font", specifier = ">=1.0.0" },
     { name = "paho-mqtt", specifier = ">=2.1.0" },
     { name = "rich", specifier = ">=15.0.0" },
     { name = "terminaltexteffects", specifier = ">=0.14.0" },

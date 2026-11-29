@@ -7,7 +7,7 @@ license = { file = "LICENSE" }
 requires-python = ">=3.13"
 dependencies = [
     "cheerlights-api>=0.2.0",
-    "cheerlights-pixel-font @ git+https://github.com/cheerlights/cheerlights-pixel-font@v1.0.0",
+    "cheerlights-pixel-font>=1.0.0",
     "paho-mqtt>=2.1.0",
     "rich>=15.0.0",
     "terminaltexteffects>=0.14.0",
