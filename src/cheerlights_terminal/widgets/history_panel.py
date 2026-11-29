@@ -129,32 +129,34 @@ class ColorStatsPanel(Widget):
         top_colors = counts.most_common(7)
         max_count = top_colors[0][1] if top_colors else 1
 
-        width = max(24, (self.size.width or 38) - 4)
-        bar_max = max(8, width - 22)
+        # size is the content area, inside the widget's padding.
+        width = max(24, self.size.width or 38)
 
-        subtitle = Text(f"Top Colors • Last {total} Global Changes", style="dim")
+        title = f"Top Colors • Last {total} Global Changes"
+        if len(title) > width:
+            title = f"Last {total} Changes"
+        lines: list[Text] = [Text(title, style="dim", no_wrap=True, overflow="ellipsis"), Text("")]
 
-        table = Table.grid(expand=True, padding=(0, 1))
-        table.add_column(width=10)
-        table.add_column(ratio=1)
-        table.add_column(width=9, justify="right", style="dim")
+        counts_text = [f"{count} ({(count / total) * 100:.0f}%)" for _, count in top_colors]
+        name_width = max(len(name) for name, _ in top_colors)
+        count_width = max(len(text) for text in counts_text)
+        # One space between the name, the bar, and the count.
+        bar_max = max(4, width - name_width - count_width - 2)
 
-        for color_name, count in top_colors:
+        for (color_name, count), count_text in zip(top_colors, counts_text, strict=True):
             raw_hex = OFFICIAL_COLORS.get(color_name, "#ffffff")
             display_hex = ColorEvent(color_name, raw_hex).display_hex
-            pct = (count / total) * 100
             filled = max(1, int(round((count / max_count) * bar_max)))
             empty = max(0, bar_max - filled)
 
-            bar = Text()
-            bar.append("█" * filled, style=display_hex)
+            row = Text(no_wrap=True, overflow="crop")
+            row.append(color_name.upper().ljust(name_width), style=f"bold {display_hex}")
+            row.append(" ")
+            row.append("█" * filled, style=display_hex)
             if empty:
-                bar.append("░" * empty, style="#2a2f3a")
+                row.append("░" * empty, style="#2a2f3a")
+            row.append(" ")
+            row.append(count_text.rjust(count_width), style="dim")
+            lines.append(row)
 
-            table.add_row(
-                Text(color_name.upper(), style=f"bold {display_hex}"),
-                bar,
-                f"{count:>2} ({pct:>4.0f}%)",
-            )
-
-        return Group(subtitle, Text(""), table)
+        return Group(*lines)

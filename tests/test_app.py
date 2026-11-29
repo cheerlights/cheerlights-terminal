@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 from cheerlights_terminal.app import CheerLightsApp
@@ -168,3 +169,39 @@ async def test_shutdown_while_live_feed_runs(monkeypatch) -> None:
         assert app.transport_status == "MQTT LIVE"
         assert app.live_event.color == "red"
     assert app.return_code in (0, None)
+
+
+async def test_stats_rows_fit_on_one_line() -> None:
+    """Every stats row keeps its name, bar, and full count on one line at any width."""
+    from textual.geometry import Region
+
+    from cheerlights_terminal.colors import OFFICIAL_COLORS
+
+    now = datetime.now(UTC)
+    names = list(OFFICIAL_COLORS)
+    weights = [17, 14, 12, 11, 10, 9, 8, 7, 6, 4, 2]
+    colors = [name for name, weight in zip(names, weights, strict=True) for _ in range(weight)]
+    events = [
+        ColorEvent(c, OFFICIAL_COLORS[c], now - timedelta(minutes=i), "history")
+        for i, c in enumerate(colors)
+    ]
+    for width in (80, 100, 120, 140, 148, 156, 200):
+        app = CheerLightsApp(
+            initial_event=events[0],
+            initial_history=events,
+            offline_mode=True,
+            animate=False,
+        )
+        async with app.run_test(size=(width, 50)) as pilot:
+            await pilot.pause()
+            stats = app.query_one("#stats", ColorStatsPanel)
+            outer = stats.outer_size
+            lines = [
+                strip.text.rstrip()
+                for strip in stats.render_lines(Region(0, 0, outer.width, outer.height))
+            ]
+            lines = [line for line in lines if line.strip()]
+            assert len(lines) == 8, (width, lines)
+            for line, (name, count) in zip(lines[1:], Counter(colors).most_common(7), strict=True):
+                assert line.strip().startswith(name.upper()), (width, line)
+                assert line.endswith(f"{count} ({count:.0f}%)"), (width, line)
