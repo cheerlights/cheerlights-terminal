@@ -32,6 +32,7 @@ from .widgets import (
     ColorSelected,
     ColorStatsPanel,
     LiveModeRequested,
+    StringLightsScreen,
     VirtualLEDStrip,
     ZenLampScreen,
 )
@@ -66,6 +67,11 @@ class CheerLightsCommands(Provider):
                 "Toggle Zen / Ambient Lamp Mode",
                 "Full-screen glowing desk lamp",
                 app.action_toggle_zen,
+            ),
+            (
+                "Toggle String of Lights",
+                "Strands of bulbs in the recent CheerLights colors",
+                app.action_toggle_lights,
             ),
             (
                 "Return to Live Global CheerLights",
@@ -121,6 +127,7 @@ class CheerLightsApp(App[None]):
     BINDINGS = [
         Binding("e", "cycle_effect", "LED Effect"),
         Binding("z", "toggle_zen", "Zen Lamp"),
+        Binding("s", "toggle_lights", "Lights"),
         Binding("d", "cycle_demo", "Demo Color"),
         Binding("l", "live_mode", "Live Sync"),
         Binding("c", "copy_hex", "Copy HEX"),
@@ -137,6 +144,7 @@ class CheerLightsApp(App[None]):
         poll_interval: float = DEFAULT_POLL_INTERVAL,
         led_effect: str = "breathe",
         start_zen: bool = False,
+        start_lights: bool = False,
         demo_color: str | None = None,
         offline_mode: bool = False,
         animate: bool = True,
@@ -146,6 +154,7 @@ class CheerLightsApp(App[None]):
         self._poll_interval = poll_interval
         self._offline_mode = offline_mode
         self._start_zen = start_zen
+        self._start_lights = start_lights
         self._animate = animate
 
         default_event = initial_event or ColorEvent("cyan", "#00ffff", datetime.now(UTC), "init")
@@ -157,6 +166,7 @@ class CheerLightsApp(App[None]):
         self.transport_status: str = "DEMO" if offline_mode else "CONNECTING"
         self._demo_index: int = 0
         self._zen_screen: ZenLampScreen | None = None
+        self._lights_screen: StringLightsScreen | None = None
 
         if demo_color:
             name, hex_code = normalize_color(demo_color)
@@ -238,6 +248,8 @@ class CheerLightsApp(App[None]):
 
         if self._start_zen:
             self.call_after_refresh(self.action_toggle_zen)
+        elif self._start_lights:
+            self.call_after_refresh(self.action_toggle_lights)
 
     def _dashboard_ready(self) -> bool:
         """Whether the dashboard widgets exist: true from mount until shutdown removes them.
@@ -282,6 +294,7 @@ class CheerLightsApp(App[None]):
 
         if self._zen_screen is not None and self._zen_screen.is_mounted:
             self._zen_screen.update_live_color(event)
+        self._refresh_lights()
 
         if notify:
             prefix = "Demo Preview" if self.demo_mode else "Global CheerLights"
@@ -304,6 +317,7 @@ class CheerLightsApp(App[None]):
             return
         self.query_one("#history", ColorHistoryPanel).set_history(events)
         self.query_one("#stats", ColorStatsPanel).set_history(events)
+        self._refresh_lights()
 
     def _handle_incoming_live_event(self, event: ColorEvent, *, announce: bool = True) -> None:
         changed = event.color != self.live_event.color or event.hex_code != self.live_event.hex_code
@@ -315,6 +329,7 @@ class CheerLightsApp(App[None]):
             if self._dashboard_ready():
                 self.query_one("#history", ColorHistoryPanel).prepend_event(event)
                 self.query_one("#stats", ColorStatsPanel).prepend_event(event)
+                self._refresh_lights()
 
         if not self.demo_mode:
             self._apply_active_event(event, notify=announce and changed)
@@ -450,11 +465,43 @@ class CheerLightsApp(App[None]):
             timeout=3.0,
         )
 
+    def _lights_events(self) -> list[ColorEvent]:
+        """The string of lights' colors, newest first: the color shown now, then the history."""
+        events = [self.active_event]
+        key = (self.active_event.color, self.active_event.hex_code)
+        history = list(self.history)
+        while history and (history[0].color, history[0].hex_code) == key:
+            history.pop(0)
+        return events + history
+
+    def _refresh_lights(self) -> None:
+        if self._lights_screen is not None and self._lights_screen.is_mounted:
+            self._lights_screen.update_events(self._lights_events(), demo=self.demo_mode)
+
+    def action_toggle_lights(self) -> None:
+        if isinstance(self.screen, StringLightsScreen):
+            self.pop_screen()
+            self._lights_screen = None
+            return
+        if isinstance(self.screen, ZenLampScreen):
+            self.pop_screen()
+            self._zen_screen = None
+        self._lights_screen = StringLightsScreen(
+            self._lights_events(), demo=self.demo_mode, animate=self._animate
+        )
+        self.push_screen(self._lights_screen, self._on_lights_dismissed)
+
+    def _on_lights_dismissed(self, _result: None) -> None:
+        self._lights_screen = None
+
     def action_toggle_zen(self) -> None:
         if isinstance(self.screen, ZenLampScreen):
             self.pop_screen()
             self._zen_screen = None
             return
+        if isinstance(self.screen, StringLightsScreen):
+            self.pop_screen()
+            self._lights_screen = None
         self._zen_screen = ZenLampScreen(
             self.active_event,
             effect_mode=self.led_effect,

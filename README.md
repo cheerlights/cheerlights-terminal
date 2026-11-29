@@ -1,6 +1,6 @@
 # CheerLights Terminal
 
-![A string of lights in the eleven CheerLights colors, twinkling, drawn in CheerLights Pixel](lights.gif)
+![The string of lights mode: two strands of bulbs in the last 20 CheerLights colors, newest first, twinkling](lights.gif)
 
 A terminal app for [CheerLights](https://cheerlights.com), the global network of synchronized IoT lights. Connects to the CheerLights MQTT broker and ThingSpeak feed to show the current global color, recent history, and color stats.
 
@@ -12,6 +12,7 @@ A terminal app for [CheerLights](https://cheerlights.com), the global network of
 - **True-Color Theme & Pixel Banner**: Draws CheerLights in [CheerLights Pixel](https://github.com/cheerlights/cheerlights-pixel-font), the CheerLights pixel font, in the active hex color with smooth RGB transitions, and updates the interface theme automatically.
 - **Virtual LED Strip**: Animated status bar with 6 selectable patterns (`breathe`, `chase`, `twinkle`, `wave`, `rainbow`, `solid`) that ripples on color changes.
 - **Color Telemetry, History & Stats**: Displays HEX, RGB, and HSL values, connection status (`MQTT LIVE` / `HTTP POLL`), a ribbon and timestamped list of recent changes, and a frequency chart of the last 100 global colors via [`cheerlights-api`](https://pypi.org/project/cheerlights-api/).
+- **String of Lights (`s` / `--lights`)**: Full-screen strands of bulbs drawn in CheerLights Pixel, one bulb per recent CheerLights color, newest first. The bulbs twinkle, and a new color lights the first bulb and runs down the string.
 - **Zen Mode (`z`)**: Full-screen ambient light view that hides the dashboard panels while staying synced to live updates.
 - **Local Demo Preview (`d` / palette bar)**: Preview any of the 11 official CheerLights colors locally without changing the global color, then press `l` to return to live sync.
 - **Command Palette (`Ctrl+P`) & Clipboard (`c`)**: Search commands, switch effects, and copy HEX, RGB, or WLED JSON payloads via OSC 52.
@@ -89,6 +90,9 @@ cheerlights --once --effect none
 # Start directly in full-screen Zen mode
 cheerlights --zen
 
+# Start in the full-screen string of lights
+cheerlights --lights
+
 # Start in offline local demo mode
 cheerlights --demo
 cheerlights --demo cyan
@@ -104,6 +108,7 @@ cheerlights --no-mqtt
 |---|---|
 | `e` | Cycle virtual LED strip pattern |
 | `z` | Toggle Zen mode (`a` inside Zen toggles the ASCII logo, `Esc` exits) |
+| `s` | Toggle the string of lights (`Esc` exits) |
 | `d` | Cycle through Demo preview colors |
 | `l` | Return to live global CheerLights sync |
 | `c` | Copy active HEX color to clipboard |
@@ -148,11 +153,14 @@ src/cheerlights_terminal/
     ├── color_info.py     # Color telemetry panel
     ├── history_panel.py  # Recent color ribbon, timeline, and stats chart
     ├── palette_picker.py # Clickable 11-color demo palette bar
+    ├── string_lights.py  # Full-screen string of lights
     └── zen_screen.py     # Full-screen Zen mode screen
 tests/
 ├── test_colors.py
 ├── test_client.py
-└── test_app.py
+├── test_app.py
+├── test_banner.py
+└── test_lights.py
 ```
 
 ## Community

@@ -55,6 +55,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Start directly in full-screen Zen / Ambient Lamp mode.",
     )
     parser.add_argument(
+        "--lights",
+        action="store_true",
+        help="Start in the full-screen string of lights, in the recent CheerLights colors.",
+    )
+    parser.add_argument(
         "--demo",
         nargs="?",
         const="cyan",
@@ -122,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
             enable_mqtt=not args.no_mqtt,
             led_effect=args.led_effect,
             start_zen=args.zen,
+            start_lights=args.lights,
             demo_color=args.demo,
             offline_mode=args.demo is not None,
         )
