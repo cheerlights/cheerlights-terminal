@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 from cheerlights_terminal.app import CheerLightsApp
@@ -136,3 +137,34 @@ async def test_live_mqtt_event_updates_dashboard_and_demo_isolation() -> None:
         assert app.demo_mode is False
         assert app.active_event.color == "red"
         assert app.theme == "cheerlights-red"
+
+
+async def test_shutdown_while_live_feed_runs(monkeypatch) -> None:
+    """Closing the app while the MQTT stream is open must not touch the removed widgets."""
+    from cheerlights_terminal import app as app_module
+
+    history = _sample_history()
+
+    async def fake_history(_count: int) -> list[ColorEvent]:
+        return history
+
+    async def fake_stream(on_connected=None):
+        if on_connected is not None:
+            on_connected(True)
+        try:
+            yield ColorEvent("red", "#ff0000", datetime.now(UTC), "mqtt")
+            await asyncio.Event().wait()
+        finally:
+            # The real client reports the disconnect from its cleanup.
+            if on_connected is not None:
+                on_connected(False)
+
+    monkeypatch.setattr(app_module, "fetch_color_history", fake_history)
+    monkeypatch.setattr(app_module, "stream_mqtt_events", fake_stream)
+
+    app = CheerLightsApp(animate=False)
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        assert app.transport_status == "MQTT LIVE"
+        assert app.live_event.color == "red"
+    assert app.return_code in (0, None)

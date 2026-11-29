@@ -239,6 +239,14 @@ class CheerLightsApp(App[None]):
         if self._start_zen:
             self.call_after_refresh(self.action_toggle_zen)
 
+    def _dashboard_ready(self) -> bool:
+        """Whether the dashboard widgets exist: true from mount until shutdown removes them.
+
+        Workers keep running while the app closes, so a late status or color update
+        must not look the widgets up after they are gone.
+        """
+        return self.is_mounted and bool(self.query("#hero"))
+
     def _apply_theme_for(self, event: ColorEvent) -> None:
         theme_name = f"cheerlights-{event.color}"
         if theme_name not in self.available_themes:
@@ -247,6 +255,8 @@ class CheerLightsApp(App[None]):
 
     def _apply_active_event(self, event: ColorEvent, *, notify: bool = False) -> None:
         self.active_event = event
+        if not self._dashboard_ready():
+            return
         self._apply_theme_for(event)
 
         hero = self.query_one("#hero", CheerLightsHero)
@@ -283,14 +293,14 @@ class CheerLightsApp(App[None]):
 
     def _set_transport_status(self, status: str) -> None:
         self.transport_status = status
-        if not self.is_mounted:
+        if not self._dashboard_ready():
             return
         self.query_one("#hero", CheerLightsHero).status_badge = status
         self.query_one("#inspector", ColorInspector).transport_status = status
 
     def _apply_history(self, events: list[ColorEvent]) -> None:
         self.history = list(events)
-        if not self.is_mounted:
+        if not self._dashboard_ready():
             return
         self.query_one("#history", ColorHistoryPanel).set_history(events)
         self.query_one("#stats", ColorStatsPanel).set_history(events)
@@ -302,7 +312,7 @@ class CheerLightsApp(App[None]):
         if changed:
             self.history.insert(0, event)
             self.history = self.history[:100]
-            if self.is_mounted:
+            if self._dashboard_ready():
                 self.query_one("#history", ColorHistoryPanel).prepend_event(event)
                 self.query_one("#stats", ColorStatsPanel).prepend_event(event)
 
