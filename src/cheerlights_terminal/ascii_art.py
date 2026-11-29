@@ -1,29 +1,51 @@
-"""ASCII art assets and true-color Rich rendering helpers for CheerLights."""
+"""The CheerLights banner, drawn in CheerLights Pixel, and its true-color Rich rendering."""
 
 from __future__ import annotations
 
 import math
 
+import cheerlights_pixel
 from rich.text import Text
 
 from .colors import rgb_to_hex, scale_brightness, tint_rgb
 
-CHEERLIGHTS_ASCII = """\
- ██████╗ ██╗  ██╗ ███████╗ ███████╗ ██████╗
-██╔════╝ ██║  ██║ ██╔════╝ ██╔════╝ ██╔══██╗
-██║      ███████║ █████╗   █████╗   ██████╔╝
-██║      ██╔══██║ ██╔══╝   ██╔══╝   ██╔══██╗
-╚██████╗ ██║  ██║ ███████╗ ███████╗ ██║  ██║
- ╚═════╝ ╚═╝  ╚═╝ ╚══════╝ ╚══════╝ ╚═╝  ╚═╝
+PIXEL = "██"  # one pixel of the font: two cells wide and one line tall is square in most terminals
+DARK = "  "
+WORDS = ("Cheer", "Lights")
 
-██╗     ██╗  ██████╗  ██╗  ██╗ ████████╗ ███████╗
-██║     ██║ ██╔════╝  ██║  ██║ ╚══██╔══╝ ██╔════╝
-██║     ██║ ██║  ███╗ ███████║    ██║    ███████╗
-██║     ██║ ██║   ██║ ██╔══██║    ██║    ╚════██║
-███████╗██║ ╚██████╔╝ ██║  ██║    ██║    ███████║
-╚══════╝╚═╝  ╚═════╝  ╚═╝  ╚═╝    ╚═╝    ╚══════╝"""
 
-CHEERLIGHTS_LINES: tuple[str, ...] = tuple(CHEERLIGHTS_ASCII.splitlines())
+def _word_lines(word: str) -> list[str]:
+    """One word as text lines, one per pixel row, without the dark rows above and below it."""
+    rows = cheerlights_pixel.rows(word, on=PIXEL, off=DARK)
+    while rows and not rows[-1].strip():
+        rows.pop()
+    while rows and not rows[0].strip():
+        rows.pop(0)
+    return rows
+
+
+def _banner() -> tuple[tuple[str, ...], tuple[tuple[int, int], ...]]:
+    """The banner lines, each word centered over the other with a blank line between, and for
+    each line (word index, row within the word), or (-1, 0) for the blank line."""
+    words = [_word_lines(w) for w in WORDS]
+    width = max(len(line) for lines in words for line in lines)
+    out, where = [], []
+    for n, lines in enumerate(words):
+        if n:
+            out.append("")
+            where.append((-1, 0))
+        for row, line in enumerate(lines):
+            pad = (width - len(line)) // 2
+            # Pad by whole pixels, so the shimmer across columns lines up between the words.
+            pad -= pad % len(PIXEL)
+            out.append((" " * pad + line).rstrip())
+            where.append((n, row))
+    return tuple(out), tuple(where)
+
+
+CHEERLIGHTS_LINES, _LINE_PLACES = _banner()
+CHEERLIGHTS_ASCII = "\n".join(CHEERLIGHTS_LINES)
+_WORD_HEIGHTS = {n: sum(1 for w, _ in _LINE_PLACES if w == n) for n in range(len(WORDS))}
 
 
 def render_glowing_ascii(
@@ -32,20 +54,21 @@ def render_glowing_ascii(
     shimmer: bool = True,
     flash: float = 0.0,
 ) -> Text:
-    """Render CHEERLIGHTS_ASCII with a true-color vertical gradient and subtle shimmer."""
+    """Render the banner with a true-color vertical gradient and subtle shimmer."""
     text = Text(no_wrap=True)
     total_lines = len(CHEERLIGHTS_LINES)
     # Apply temporary white flash on color change transitions
     base_rgb = tint_rgb(rgb, min(0.85, flash)) if flash > 0.01 else rgb
 
     for row_idx, line in enumerate(CHEERLIGHTS_LINES):
-        if not line.strip():
+        word, local_row = _LINE_PLACES[row_idx]
+        if word < 0 or not line.strip():
             text.append("\n")
             continue
 
-        # Subtle vertical sheen across the two stacked words
-        local_row = row_idx if row_idx < 6 else row_idx - 7
-        vertical_curve = 1.18 - 0.14 * abs(local_row - 2.2)
+        # Subtle vertical sheen across each word, brightest a little above its middle
+        middle = (_WORD_HEIGHTS[word] - 1) * 0.42
+        vertical_curve = 1.18 - 0.14 * abs(local_row - middle) * (6 / max(1, _WORD_HEIGHTS[word]))
 
         if shimmer:
             # Smooth horizontal wave traveling across the letters

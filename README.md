@@ -7,7 +7,7 @@ A terminal app for [CheerLights](https://cheerlights.com), the global network of
 ## Features
 
 - **Live Color Updates**: Subscribes to `mqtt.cheerlights.com` (`cheerlights` and `cheerlightsRGB`) via `paho-mqtt`, with automatic fallback to ThingSpeak HTTP polling if MQTT is unavailable.
-- **True-Color Theme & ASCII Banner**: Renders the CheerLights logo using the active hex color with smooth RGB transitions and updates the interface theme automatically.
+- **True-Color Theme & Pixel Banner**: Draws CheerLights in [CheerLights Pixel](https://github.com/cheerlights/cheerlights-pixel-font), the CheerLights pixel font, in the active hex color with smooth RGB transitions, and updates the interface theme automatically.
 - **Virtual LED Strip**: Animated status bar with 6 selectable patterns (`breathe`, `chase`, `twinkle`, `wave`, `rainbow`, `solid`) that ripples on color changes.
 - **Color Telemetry, History & Stats**: Displays HEX, RGB, and HSL values, connection status (`MQTT LIVE` / `HTTP POLL`), a ribbon and timestamped list of recent changes, and a frequency chart of the last 100 global colors via [`cheerlights-api`](https://pypi.org/project/cheerlights-api/).
 - **Zen Mode (`z`)**: Full-screen ambient light view that hides the dashboard panels while staying synced to live updates.

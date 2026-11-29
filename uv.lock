@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 
 [[package]]
@@ -139,11 +139,17 @@ wheels = [
 ]
 
 [[package]]
+name = "cheerlights-pixel-font"
+version = "1.0.0"
+source = { git = "https://github.com/cheerlights/cheerlights-pixel-font?tag=v1.0.0#a704cac710caa23ddb06d223c3af31a4b89ffe2f" }
+
+[[package]]
 name = "cheerlights-terminal"
 version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "cheerlights-api" },
+    { name = "cheerlights-pixel-font" },
     { name = "paho-mqtt" },
     { name = "rich" },
     { name = "terminaltexteffects" },
@@ -160,6 +166,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "cheerlights-api", specifier = ">=0.2.0" },
+    { name = "cheerlights-pixel-font", git = "https://github.com/cheerlights/cheerlights-pixel-font?tag=v1.0.0" },
     { name = "paho-mqtt", specifier = ">=2.1.0" },
     { name = "rich", specifier = ">=15.0.0" },
     { name = "terminaltexteffects", specifier = ">=0.14.0" },
